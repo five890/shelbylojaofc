@@ -60,9 +60,42 @@ export default function AdminDashboard() {
 
     // Load orders from localStorage
     const lastOrder = localStorage.getItem("lastOrder");
+    const testOrders: Order[] = [
+      {
+        orderId: "PED-001",
+        customer: "João Silva",
+        email: "joao@email.com",
+        amount: 299.90,
+        status: "Aguardando Validação",
+        date: "26/06/2026",
+        address: "Rua das Flores, 123, São Paulo - SP",
+        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+      },
+      {
+        orderId: "PED-002",
+        customer: "Maria Santos",
+        email: "maria@email.com",
+        amount: 599.80,
+        status: "Sendo Preparado",
+        date: "25/06/2026",
+        address: "Avenida Paulista, 456, São Paulo - SP",
+        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+      },
+      {
+        orderId: "PED-003",
+        customer: "Pedro Costa",
+        email: "pedro@email.com",
+        amount: 199.90,
+        status: "Enviado",
+        date: "24/06/2026",
+        address: "Rua Augusta, 789, São Paulo - SP",
+        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+      },
+    ];
+    
     if (lastOrder) {
       const order = JSON.parse(lastOrder);
-      setOrders([{
+      testOrders.unshift({
         orderId: order.orderId,
         customer: `${order.formData.fullName} ${order.formData.lastName}`,
         email: order.formData.email,
@@ -71,8 +104,10 @@ export default function AdminDashboard() {
         date: new Date(order.createdAt).toLocaleDateString("pt-BR"),
         address: `${order.formData.street}, ${order.formData.number}, ${order.formData.city} - ${order.formData.state}`,
         proofFile: order.proofFile,
-      }]);
+      });
     }
+    
+    setOrders(testOrders);
   }, [setLocation]);
 
   const handleLogout = () => {
@@ -119,6 +154,15 @@ export default function AdminDashboard() {
   const handleUpdateOrderStatus = (orderId: string, newStatus: string) => {
     setOrders(orders.map(o => o.orderId === orderId ? { ...o, status: newStatus } : o));
     alert(`Status atualizado para '${newStatus}'`);
+  };
+
+  const handleViewProof = (proofFile: string | undefined) => {
+    if (!proofFile) {
+      alert("Nenhum comprovante enviado");
+      return;
+    }
+    // Open proof in a new window
+    window.open(proofFile, "_blank");
   };
 
   const handleAddProduct = () => {
@@ -434,10 +478,13 @@ export default function AdminDashboard() {
                         </td>
                         <td className="py-3 px-4">
                           {order.proofFile ? (
-                            <span className="text-xs text-green-400 flex items-center gap-1">
+                            <button
+                              onClick={() => handleViewProof(order.proofFile)}
+                              className="text-xs text-green-400 hover:text-green-300 flex items-center gap-1 transition"
+                            >
                               <CheckCircle className="w-4 h-4" />
-                              {order.proofFile}
-                            </span>
+                              Visualizar
+                            </button>
                           ) : (
                             <span className="text-xs text-muted-foreground">-</span>
                           )}
@@ -650,7 +697,7 @@ export default function AdminDashboard() {
                     <tr key={product.id} className="border-b border-border hover:bg-muted/20 transition">
                       <td className="py-3 px-4">
                         <div className="flex gap-1">
-                          {product.images && product.images.slice(0, 3).map((img, i) => (
+                          {product.images && Array.isArray(product.images) && product.images.slice(0, 3).map((img, i) => (
                             <img
                               key={i}
                               src={img}
@@ -659,7 +706,7 @@ export default function AdminDashboard() {
                               title={`Imagem ${i + 1}`}
                             />
                           ))}
-                          {product.images && product.images.length > 3 && (
+                          {product.images && Array.isArray(product.images) && product.images.length > 3 && (
                             <div className="w-10 h-10 rounded-lg border border-border bg-muted/20 flex items-center justify-center text-xs font-bold text-muted-foreground">
                               +{product.images.length - 3}
                             </div>
