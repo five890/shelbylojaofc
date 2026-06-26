@@ -1,251 +1,206 @@
-import { useAuth } from "@/_core/hooks/useAuth";
-import { Button } from "@/components/ui/button";
-import { ShoppingBag, Search, User, Heart, CheckCircle } from "lucide-react";
-import { getLoginUrl } from "@/const";
-import { useState } from "react";
-import { useLocation } from "wouter";
-import ProductCarousel from "@/components/ProductCarousel";
+import { useState } from 'react';
+import { useLocation } from 'wouter';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { X } from 'lucide-react';
+
 
 export default function Home() {
-  const { user, loading, isAuthenticated, logout } = useAuth();
-  const [, setLocation] = useLocation();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [, navigate] = useLocation();
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [isLogin, setIsLogin] = useState(true);
+  const [formData, setFormData] = useState({
+    name: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+  });
 
-  // Mock products for demonstration
-  const featuredProducts = [
-    {
-      id: 1,
-      name: "Produto Premium 1",
-      price: 299.90,
-      promotionalPrice: 199.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+1",
-      rating: 4.5,
-    },
-    {
-      id: 2,
-      name: "Produto Premium 2",
-      price: 399.90,
-      promotionalPrice: 279.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+2",
-      rating: 5,
-    },
-    {
-      id: 3,
-      name: "Produto Premium 3",
-      price: 199.90,
-      promotionalPrice: 149.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+3",
-      rating: 4,
-    },
-    {
-      id: 4,
-      name: "Produto Premium 4",
-      price: 499.90,
-      promotionalPrice: 349.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+4",
-      rating: 4.8,
-    },
-    {
-      id: 5,
-      name: "Produto Premium 5",
-      price: 599.90,
-      promotionalPrice: 449.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+5",
-      rating: 4.7,
-    },
-    {
-      id: 6,
-      name: "Produto Premium 6",
-      price: 349.90,
-      promotionalPrice: 249.90,
-      image: "https://via.placeholder.com/250x250?text=Produto+6",
-      rating: 4.3,
-    },
-  ];
+  const handleAuthClick = () => {
+    setShowAuthModal(true);
+    setIsLogin(true);
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (isLogin) {
+      // Login
+      if (formData.email && formData.password) {
+        localStorage.setItem('user', JSON.stringify({
+          email: formData.email,
+          name: formData.email.split('@')[0],
+        }));
+        setShowAuthModal(false);
+        setFormData({ name: '', email: '', password: '', confirmPassword: '' });
+      }
+    } else {
+      // Cadastro
+      if (formData.name && formData.email && formData.password === formData.confirmPassword) {
+        localStorage.setItem('user', JSON.stringify({
+          email: formData.email,
+          name: formData.name,
+        }));
+        setShowAuthModal(false);
+        setFormData({ name: '', email: '', password: '', confirmPassword: '' });
+      }
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-card border-b border-border">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            {/* Logo */}
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-8 h-8 text-accent" />
-              <div className="flex items-center gap-1">
-                <h1 className="text-2xl font-bold text-foreground">Shelbys Store</h1>
-                <CheckCircle className="w-6 h-6 text-accent fill-accent" />
-              </div>
-            </div>
-
-            {/* Search Bar */}
-            <div className="hidden md:flex flex-1 mx-8 max-w-md">
-              <div className="relative w-full">
-                <input
-                  type="text"
-                  placeholder="Buscar produtos..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-                <Search className="absolute right-3 top-2.5 w-5 h-5 text-muted-foreground" />
-              </div>
-            </div>
-
-            {/* Right Navigation */}
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-muted rounded-lg transition">
-                <Heart className="w-6 h-6 text-muted-foreground hover:text-accent" />
-              </button>
-              <button
-                onClick={() => setLocation("/cart")}
-                className="p-2 hover:bg-muted rounded-lg transition"
-              >
-                <ShoppingBag className="w-6 h-6 text-muted-foreground hover:text-accent" />
-              </button>
-              
-              {isAuthenticated ? (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => setLocation("/my-orders")}
-                    className="p-2 hover:bg-muted rounded-lg transition"
-                  >
-                    <User className="w-6 h-6 text-muted-foreground hover:text-accent" />
-                  </button>
-                  <button
-                    onClick={logout}
-                    className="px-4 py-2 text-sm font-medium bg-destructive text-destructive-foreground rounded-lg hover:opacity-90 transition"
-                  >
-                    Sair
-                  </button>
-                </div>
-              ) : (
-                <Button
-                  onClick={() => setLocation("/login")}
-                  className="bg-accent text-accent-foreground hover:bg-accent/90"
-                >
-                  Entrar
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* Mobile Search */}
-          <div className="md:hidden mt-4">
-            <div className="relative w-full">
-              <input
-                type="text"
-                placeholder="Buscar produtos..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-              />
-              <Search className="absolute right-3 top-2.5 w-5 h-5 text-muted-foreground" />
-            </div>
-          </div>
-        </div>
-
-        {/* Navigation Menu */}
-        <nav className="bg-muted/20 border-t border-border">
-          <div className="container mx-auto px-4">
-            <div className="flex gap-6 py-3 overflow-x-auto">
-              <a href="#" className="text-sm font-medium text-foreground hover:text-accent transition whitespace-nowrap">
-                Todos os Produtos
-              </a>
-              <a href="#" className="text-sm font-medium text-foreground hover:text-accent transition whitespace-nowrap">
-                Ofertas
-              </a>
-              <a href="#" className="text-sm font-medium text-foreground hover:text-accent transition whitespace-nowrap">
-                Categorias
-              </a>
-              <a href="#" className="text-sm font-medium text-foreground hover:text-accent transition whitespace-nowrap">
-                Sobre
-              </a>
-              <a href="#" className="text-sm font-medium text-foreground hover:text-accent transition whitespace-nowrap">
-                Contato
-              </a>
-            </div>
-          </div>
-        </nav>
-      </header>
-
-      {/* Hero Banner */}
-      <section className="bg-gradient-to-r from-accent/20 to-accent/10 py-16 border-b border-border">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl">
-            <h2 className="text-4xl md:text-5xl font-bold text-foreground mb-4">
-              Bem-vindo à Shelbys Store
-            </h2>
-            <p className="text-lg text-muted-foreground mb-8">
-              Descubra os melhores produtos com qualidade premium e preços incríveis. Compre com confiança e segurança.
-            </p>
-            <Button
-              onClick={() => setLocation("/cart")}
-              className="bg-accent text-accent-foreground hover:bg-accent/90 text-lg px-8 py-6"
-            >
-              Explorar Produtos
-            </Button>
-          </div>
+    <div className="min-h-screen bg-black text-white">
+      {/* Hero Section */}
+      <section className="relative py-20 px-4 bg-gradient-to-b from-gray-900 to-black">
+        <div className="container max-w-4xl mx-auto text-center">
+          <h1 className="text-5xl md:text-6xl font-bold mb-6">
+            Bem-vindo à <span className="text-white">Shelbys Store</span>
+          </h1>
+          <p className="text-xl text-gray-300 mb-8">
+            Descubra os melhores produtos com qualidade premium e preços incríveis.
+            Compre com confiança e segurança.
+          </p>
+          <Button
+            onClick={() => navigate('/products')}
+            className="bg-white text-black font-bold px-8 py-3 hover:bg-gray-200 text-lg"
+          >
+            Explorar Produtos
+          </Button>
         </div>
       </section>
 
-      {/* Featured Products Carousel */}
-      <ProductCarousel products={featuredProducts} title="Produtos em Destaque" />
+      {/* Produtos em Destaque */}
+      <section className="py-16 px-4">
+        <div className="container">
+          <h2 className="text-4xl font-bold mb-8">Produtos em Destaque</h2>
+          <p className="text-gray-300 mb-8">Confira nossa seleção especial de produtos com os melhores preços.</p>
+          <Button
+            onClick={() => navigate('/products')}
+            className="bg-white text-black font-bold px-8 py-3 hover:bg-gray-200"
+          >
+            Ver Todos os Produtos
+          </Button>
+        </div>
+      </section>
 
-      {/* Footer */}
-      <footer className="bg-card border-t border-border mt-16">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-            {/* Brand */}
-            <div>
-              <div className="flex items-center gap-2 mb-4">
-                <ShoppingBag className="w-6 h-6 text-accent" />
-                <h4 className="font-bold text-foreground">Shelbys Store</h4>
+      {/* CTA Section */}
+      <section className="py-16 px-4 bg-gray-900">
+        <div className="container max-w-2xl mx-auto text-center">
+          <h2 className="text-3xl font-bold mb-6">Pronto para começar?</h2>
+          <p className="text-gray-300 mb-8">
+            Faça seu cadastro ou faça login para aproveitar todas as vantagens da Shelbys Store.
+          </p>
+          <Button
+            onClick={handleAuthClick}
+            className="bg-white text-black font-bold px-8 py-3 hover:bg-gray-200 text-lg"
+          >
+            Entrar / Cadastrar
+          </Button>
+        </div>
+      </section>
+
+      {/* Modal de Autenticação */}
+      {showAuthModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-900 rounded-lg max-w-md w-full border border-gray-800">
+            {/* Header */}
+            <div className="flex justify-between items-center p-6 border-b border-gray-800">
+              <h2 className="text-2xl font-bold">
+                {isLogin ? 'Faça Login' : 'Crie sua Conta'}
+              </h2>
+              <button
+                onClick={() => setShowAuthModal(false)}
+                className="text-gray-400 hover:text-white"
+              >
+                <X size={24} />
+              </button>
+            </div>
+
+            {/* Form */}
+            <form onSubmit={handleSubmit} className="p-6 space-y-4">
+              {!isLogin && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Nome Completo</label>
+                  <Input
+                    type="text"
+                    name="name"
+                    placeholder="Seu nome completo"
+                    value={formData.name}
+                    onChange={handleInputChange}
+                    className="bg-gray-800 border-gray-700 text-white"
+                    required={!isLogin}
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Email</label>
+                <Input
+                  type="email"
+                  name="email"
+                  placeholder="seu@email.com"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  className="bg-gray-800 border-gray-700 text-white"
+                  required
+                />
               </div>
-              <p className="text-sm text-muted-foreground">
-                A melhor loja virtual para encontrar produtos de qualidade com preços incríveis.
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Senha</label>
+                <Input
+                  type="password"
+                  name="password"
+                  placeholder="••••••••"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  className="bg-gray-800 border-gray-700 text-white"
+                  required
+                />
+              </div>
+
+              {!isLogin && (
+                <div>
+                  <label className="block text-sm font-medium mb-2">Confirmar Senha</label>
+                  <Input
+                    type="password"
+                    name="confirmPassword"
+                    placeholder="••••••••"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    className="bg-gray-800 border-gray-700 text-white"
+                    required={!isLogin}
+                  />
+                </div>
+              )}
+
+              <Button
+                type="submit"
+                className="w-full bg-white text-black font-bold py-2 hover:bg-gray-200"
+              >
+                {isLogin ? 'Entrar' : 'Criar Conta'}
+              </Button>
+            </form>
+
+            {/* Toggle */}
+            <div className="px-6 pb-6 text-center">
+              <p className="text-gray-400">
+                {isLogin ? 'Não tem conta? ' : 'Já tem conta? '}
+                <button
+                  onClick={() => setIsLogin(!isLogin)}
+                  className="text-white font-bold hover:underline"
+                >
+                  {isLogin ? 'Cadastre-se' : 'Faça login'}
+                </button>
               </p>
             </div>
-
-            {/* Links */}
-            <div>
-              <h5 className="font-semibold text-foreground mb-4">Navegação</h5>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-accent transition">Sobre Nós</a></li>
-                <li><a href="#" className="hover:text-accent transition">Contato</a></li>
-                <li><a href="#" className="hover:text-accent transition">FAQ</a></li>
-                <li><a href="#" className="hover:text-accent transition">Blog</a></li>
-              </ul>
-            </div>
-
-            {/* Policies */}
-            <div>
-              <h5 className="font-semibold text-foreground mb-4">Políticas</h5>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li><a href="#" className="hover:text-accent transition">Privacidade</a></li>
-                <li><a href="#" className="hover:text-accent transition">Termos de Uso</a></li>
-                <li><a href="#" className="hover:text-accent transition">Devoluções</a></li>
-                <li><a href="#" className="hover:text-accent transition">Garantia</a></li>
-              </ul>
-            </div>
-
-            {/* Contact */}
-            <div>
-              <h5 className="font-semibold text-foreground mb-4">Contato</h5>
-              <ul className="space-y-2 text-sm text-muted-foreground">
-                <li>Email: contato@shelbysstore.com</li>
-                <li>WhatsApp: (11) 99999-9999</li>
-                <li>Telefone: (11) 3333-3333</li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Bottom */}
-          <div className="border-t border-border pt-8 text-center text-sm text-muted-foreground">
-            <p>&copy; 2026 Shelbys Store. Todos os direitos reservados.</p>
           </div>
         </div>
-      </footer>
+      )}
     </div>
   );
 }

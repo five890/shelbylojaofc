@@ -11,6 +11,12 @@ import AdminDashboard from "./pages/AdminDashboard";
 import Cart from "./pages/Cart";
 import Payment from "./pages/Payment";
 import MyOrders from "./pages/MyOrders";
+import Products from "./pages/Products";
+import ProductDetail from "./pages/ProductDetail";
+import Offers from "./pages/Offers";
+import FAQ from "./pages/FAQ";
+import Contact from "./pages/Contact";
+import About from "./pages/About";
 
 function Router() {
   // make sure to consider if you need authentication for certain routes
@@ -18,6 +24,12 @@ function Router() {
     <Switch>
       <Route path={"/"} component={Home} />
       <Route path={"/login"} component={Login} />
+      <Route path={"/products"} component={Products} />
+      <Route path={"/product/:id"} component={ProductDetail} />
+      <Route path={"/offers"} component={Offers} />
+      <Route path={"/faq"} component={FAQ} />
+      <Route path={"/contact"} component={Contact} />
+      <Route path={"/about"} component={About} />
       <Route path={"/cart"} component={Cart} />
       <Route path={"/checkout/payment"} component={Payment} />
       <Route path={"/my-orders"} component={MyOrders} />
