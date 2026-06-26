@@ -48,6 +48,8 @@ export default function AdminDashboard() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [newCategory, setNewCategory] = useState("");
   const [categories, setCategories] = useState(["Eletrônicos", "Moda", "Casa", "Esportes"]);
+  const [showProofModal, setShowProofModal] = useState(false);
+  const [proofToView, setProofToView] = useState<string>("");
 
   useEffect(() => {
     // Check if admin is logged in
@@ -69,7 +71,7 @@ export default function AdminDashboard() {
         status: "Aguardando Validação",
         date: "26/06/2026",
         address: "Rua das Flores, 123, São Paulo - SP",
-        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+        proofFile: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' font-size='24' fill='%23333' text-anchor='middle' dominant-baseline='middle'%3EComprovante PIX - PED-001%3C/text%3E%3Ctext x='50%25' y='60%25' font-size='14' fill='%23666' text-anchor='middle'%3EValor: R$ 299,90%3C/text%3E%3C/svg%3E",
       },
       {
         orderId: "PED-002",
@@ -79,7 +81,7 @@ export default function AdminDashboard() {
         status: "Sendo Preparado",
         date: "25/06/2026",
         address: "Avenida Paulista, 456, São Paulo - SP",
-        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+        proofFile: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' font-size='24' fill='%23333' text-anchor='middle' dominant-baseline='middle'%3EComprovante PIX - PED-002%3C/text%3E%3Ctext x='50%25' y='60%25' font-size='14' fill='%23666' text-anchor='middle'%3EValor: R$ 599,80%3C/text%3E%3C/svg%3E",
       },
       {
         orderId: "PED-003",
@@ -89,7 +91,7 @@ export default function AdminDashboard() {
         status: "Enviado",
         date: "24/06/2026",
         address: "Rua Augusta, 789, São Paulo - SP",
-        proofFile: "https://via.placeholder.com/300x400?text=Comprovante+PIX",
+        proofFile: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300'%3E%3Crect fill='%23f0f0f0' width='400' height='300'/%3E%3Ctext x='50%25' y='50%25' font-size='24' fill='%23333' text-anchor='middle' dominant-baseline='middle'%3EComprovante PIX - PED-003%3C/text%3E%3Ctext x='50%25' y='60%25' font-size='14' fill='%23666' text-anchor='middle'%3EValor: R$ 199,90%3C/text%3E%3C/svg%3E",
       },
     ];
     
@@ -147,8 +149,30 @@ export default function AdminDashboard() {
   };
 
   const handleRejectOrder = (orderId: string) => {
-    setOrders(orders.map(o => o.orderId === orderId ? { ...o, status: "Recusado" } : o));
-    alert("Pedido recusado!");
+    const rejectedOrder = orders.find(o => o.orderId === orderId);
+    
+    // Remove the order from the list
+    setOrders(orders.filter(o => o.orderId !== orderId));
+    
+    // Notify the buyer
+    if (rejectedOrder) {
+      const notification = `Seu pedido ${orderId} foi recusado. Comprovante de pagamento inválido. Entre em contato conosco para mais informações.`;
+      
+      // Store notification in localStorage for the buyer
+      const notifications = JSON.parse(localStorage.getItem('buyerNotifications') || '[]');
+      notifications.push({
+        id: Date.now(),
+        email: rejectedOrder.email,
+        message: notification,
+        orderId: orderId,
+        timestamp: new Date().toLocaleString('pt-BR'),
+        read: false
+      });
+      localStorage.setItem('buyerNotifications', JSON.stringify(notifications));
+    }
+    
+    alert(`Pedido ${orderId} foi recusado e o comprador foi notificado!`);
+    setSelectedOrder(null);
   };
 
   const handleUpdateOrderStatus = (orderId: string, newStatus: string) => {
@@ -378,7 +402,15 @@ export default function AdminDashboard() {
                         </h3>
                         <p className="text-muted-foreground mb-3">Arquivo: {selectedOrder.proofFile}</p>
                         <div className="flex gap-2">
-                          <Button className="bg-blue-600 text-white hover:bg-blue-700">
+                          <Button 
+                            onClick={() => {
+                              if (selectedOrder.proofFile) {
+                                setProofToView(selectedOrder.proofFile);
+                                setShowProofModal(true);
+                              }
+                            }}
+                            className="bg-blue-600 text-white hover:bg-blue-700"
+                          >
                             Visualizar Comprovante
                           </Button>
                           {selectedOrder.status === "Aguardando Validação" && (
@@ -775,6 +807,38 @@ export default function AdminDashboard() {
                     </div>
                   ))}
                 </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Proof Modal */}
+        {showProofModal && (
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+            <div className="bg-card border border-border rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+              <div className="flex justify-between items-center p-6 border-b border-border">
+                <h3 className="text-xl font-bold text-foreground">Comprovante de Pagamento</h3>
+                <button
+                  onClick={() => setShowProofModal(false)}
+                  className="p-1 hover:bg-muted rounded transition"
+                >
+                  <X className="w-6 h-6 text-foreground" />
+                </button>
+              </div>
+              <div className="p-6">
+                {proofToView.startsWith('data:image') ? (
+                  <img src={proofToView} alt="Comprovante" className="w-full max-w-lg mx-auto rounded-lg border border-border" />
+                ) : (
+                  <p className="text-foreground">Arquivo: {proofToView}</p>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 p-6 border-t border-border">
+                <Button
+                  onClick={() => setShowProofModal(false)}
+                  className="bg-muted text-foreground hover:bg-muted/80"
+                >
+                  Fechar
+                </Button>
               </div>
             </div>
           </div>

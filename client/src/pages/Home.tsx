@@ -120,11 +120,12 @@ export default function Home() {
                   </button>
                 </div>
               ) : (
-                <a href={getLoginUrl()}>
-                  <Button className="bg-accent text-accent-foreground hover:bg-accent/90">
-                    Entrar
-                  </Button>
-                </a>
+                <Button
+                  onClick={() => setLocation("/login")}
+                  className="bg-accent text-accent-foreground hover:bg-accent/90"
+                >
+                  Entrar
+                </Button>
               )}
             </div>
           </div>

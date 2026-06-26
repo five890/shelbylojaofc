@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Trash2, Plus, Minus, ArrowLeft } from "lucide-react";
@@ -13,6 +13,21 @@ interface CartItem {
 
 export default function Cart() {
   const [, setLocation] = useLocation();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+
+  useEffect(() => {
+    const user = localStorage.getItem('currentUser');
+    if (!user) {
+      setLocation('/login');
+      return;
+    }
+    setCurrentUser(JSON.parse(user));
+  }, [setLocation]);
+
+  if (!currentUser) {
+    return <div className="min-h-screen bg-background flex items-center justify-center">Redirecionando...</div>;
+  }
+
   const [cartItems, setCartItems] = useState<CartItem[]>([
     {
       id: 1,
@@ -35,7 +50,6 @@ export default function Cart() {
     lastName: "",
     email: "",
     phone: "",
-    whatsapp: "",
     street: "",
     number: "",
     complement: "",
@@ -272,18 +286,6 @@ export default function Cart() {
                   type="tel"
                   name="phone"
                   value={formData.phone}
-                  onChange={handleFormChange}
-                  placeholder="(11) 9999-9999"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">WhatsApp</label>
-                <input
-                  type="tel"
-                  name="whatsapp"
-                  value={formData.whatsapp}
                   onChange={handleFormChange}
                   placeholder="(11) 9999-9999"
                   className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
