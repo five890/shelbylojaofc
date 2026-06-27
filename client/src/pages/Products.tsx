@@ -1,8 +1,10 @@
-import { useState, useMemo } from 'react';
+'use client';
+
 import { useLocation } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Heart } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
 
 interface Product {
   id: number;
@@ -32,11 +34,35 @@ export default function Products() {
   const [selectedCategory, setSelectedCategory] = useState('Todos');
   const [sortBy, setSortBy] = useState('relevancia');
   const [wishlist, setWishlist] = useState<number[]>([]);
+  const [products, setProducts] = useState<Product[]>(MOCK_PRODUCTS);
+  const [categories, setCategories] = useState(['Todos', 'Eletrônicos', 'Moda', 'Casa', 'Esportes']);
 
-  const categories = ['Todos', 'Eletrônicos', 'Moda', 'Casa'];
+  useEffect(() => {
+    // Carregar produtos do localStorage
+    const savedProducts = localStorage.getItem('products');
+    if (savedProducts) {
+      try {
+        const parsedProducts = JSON.parse(savedProducts);
+        // Converter formato do admin para formato da página de produtos
+        const formattedProducts = parsedProducts.map((p: any) => ({
+          id: p.id,
+          name: p.name,
+          price: p.price,
+          promotionalPrice: p.promotionalPrice,
+          rating: 5,
+          image: p.images && p.images[0] ? p.images[0] : 'https://via.placeholder.com/250x250?text=Sem+Imagem',
+          category: p.category,
+          stock: p.stock
+        }));
+        setProducts(formattedProducts);
+      } catch (e) {
+        console.error('Erro ao carregar produtos:', e);
+      }
+    }
+  }, []);
 
   const filteredProducts = useMemo(() => {
-    let filtered = MOCK_PRODUCTS;
+    let filtered = products;
 
     // Filtrar por busca
     if (searchTerm) {
@@ -66,7 +92,7 @@ export default function Products() {
     }
 
     return filtered;
-  }, [searchTerm, selectedCategory, sortBy]);
+  }, [searchTerm, selectedCategory, sortBy, products]);
 
   const toggleWishlist = (id: number) => {
     setWishlist(prev =>
@@ -102,34 +128,36 @@ export default function Products() {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Sidebar - Filtros */}
           <div className="lg:col-span-1">
-            <div className="bg-gray-900 rounded-lg p-6 border border-gray-800">
+            <div className="bg-gray-900 rounded-lg p-6 sticky top-20">
+              <h3 className="text-lg font-bold mb-4">Filtros</h3>
+
               {/* Categorias */}
               <div className="mb-6">
-                <h3 className="text-lg font-bold mb-4">Categorias</h3>
+                <h4 className="font-semibold mb-3 text-sm">Categorias</h4>
                 <div className="space-y-2">
                   {categories.map(cat => (
-                    <button
-                      key={cat}
-                      onClick={() => setSelectedCategory(cat)}
-                      className={`w-full text-left px-4 py-2 rounded-lg transition-all ${
-                        selectedCategory === cat
-                          ? 'bg-white text-black font-bold'
-                          : 'bg-gray-800 text-gray-300 hover:bg-gray-700'
-                      }`}
-                    >
-                      {cat}
-                    </button>
+                    <label key={cat} className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="category"
+                        value={cat}
+                        checked={selectedCategory === cat}
+                        onChange={(e) => setSelectedCategory(e.target.value)}
+                        className="w-4 h-4"
+                      />
+                      <span className="text-sm">{cat}</span>
+                    </label>
                   ))}
                 </div>
               </div>
 
               {/* Ordenação */}
               <div>
-                <h3 className="text-lg font-bold mb-4">Ordenar por</h3>
+                <h4 className="font-semibold mb-3 text-sm">Ordenar por</h4>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-4 py-2"
+                  className="w-full bg-gray-800 border border-gray-700 rounded px-3 py-2 text-sm"
                 >
                   <option value="relevancia">Relevância</option>
                   <option value="menor-preco">Menor Preço</option>
@@ -140,91 +168,74 @@ export default function Products() {
             </div>
           </div>
 
-          {/* Grid de Produtos */}
+          {/* Produtos */}
           <div className="lg:col-span-3">
             {filteredProducts.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-gray-400 text-lg">Nenhum produto encontrado</p>
+                <p className="text-gray-400">Nenhum produto encontrado</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredProducts.map(product => (
                   <div
                     key={product.id}
-                    className="bg-gray-900 rounded-lg overflow-hidden border border-gray-800 hover:border-white transition-all hover:shadow-lg hover:shadow-white/20"
+                    className="bg-gray-900 rounded-lg overflow-hidden hover:border-blue-500 border border-gray-800 transition group cursor-pointer"
+                    onClick={() => navigate(`/product/${product.id}`)}
                   >
                     {/* Imagem */}
-                    <div className="relative h-48 bg-gray-800 overflow-hidden group cursor-pointer">
+                    <div className="relative overflow-hidden bg-gray-800 h-48">
                       <img
                         src={product.image}
                         alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                        onClick={() => navigate(`/product/${product.id}`)}
+                        className="w-full h-full object-cover group-hover:scale-105 transition"
                       />
-                      
-                      {/* Botão Favoritar */}
                       <button
-                        onClick={() => toggleWishlist(product.id)}
-                        className="absolute top-3 right-3 bg-black/50 hover:bg-black p-2 rounded-full transition-all"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlist(product.id);
+                        }}
+                        className="absolute top-3 right-3 bg-black/50 hover:bg-black p-2 rounded-full transition"
                       >
                         <Heart
-                          size={20}
-                          className={wishlist.includes(product.id) ? 'fill-red-500 text-red-500' : 'text-white'}
+                          className={`w-5 h-5 ${wishlist.includes(product.id) ? 'fill-red-500 text-red-500' : 'text-white'}`}
                         />
                       </button>
-
-                      {/* Badge de Desconto */}
-                      {product.promotionalPrice < product.price && (
-                        <div className="absolute top-3 left-3 bg-red-600 text-white px-3 py-1 rounded-full text-sm font-bold">
-                          {Math.round(((product.price - product.promotionalPrice) / product.price) * 100)}% OFF
-                        </div>
-                      )}
                     </div>
 
-                    {/* Informações */}
+                    {/* Info */}
                     <div className="p-4">
-                      <h3 className="text-lg font-bold mb-2 line-clamp-2">{product.name}</h3>
-                      
-                      {/* Avaliação */}
-                      <div className="flex items-center mb-3">
-                        <span className="text-yellow-400">★★★★★</span>
-                        <span className="text-gray-400 text-sm ml-2">({product.rating})</span>
-                      </div>
+                      <p className="text-xs text-gray-500 mb-2">{product.category}</p>
+                      <h3 className="font-semibold mb-2 line-clamp-2">{product.name}</h3>
 
-                      {/* Preços */}
-                      <div className="mb-4">
-                        <div className="text-2xl font-bold text-white">
-                          R$ {product.promotionalPrice.toFixed(2)}
+                      {/* Rating */}
+                      <div className="flex items-center gap-1 mb-3">
+                        <div className="flex text-yellow-400">
+                          {[...Array(5)].map((_, i) => (
+                            <span key={i}>★</span>
+                          ))}
                         </div>
-                        {product.promotionalPrice < product.price && (
-                          <div className="text-gray-400 line-through text-sm">
-                            R$ {product.price.toFixed(2)}
-                          </div>
-                        )}
+                        <span className="text-xs text-gray-400">({product.rating})</span>
                       </div>
 
-                      {/* Stock */}
-                      <div className="text-sm text-gray-400 mb-4">
-                        {product.stock > 0 ? `${product.stock} em estoque` : 'Fora de estoque'}
+                      {/* Preço */}
+                      <div className="flex items-baseline gap-2 mb-4">
+                        <span className="text-sm text-gray-500 line-through">R$ {product.price.toFixed(2)}</span>
+                        <span className="text-lg font-bold text-white">R$ {product.promotionalPrice.toFixed(2)}</span>
                       </div>
 
-                      {/* Botões */}
-                      <div className="space-y-2">
-                        <Button
-                          onClick={() => handleAddToCart(product)}
-                          className="w-full bg-white text-black font-bold hover:bg-gray-200"
-                          disabled={product.stock === 0}
-                        >
-                          Adicionar ao Carrinho
-                        </Button>
-                        <Button
-                          onClick={() => navigate(`/product/${product.id}`)}
-                          variant="outline"
-                          className="w-full border-white text-white hover:bg-white hover:text-black"
-                        >
-                          Ver Detalhes
-                        </Button>
-                      </div>
+                      {/* Estoque */}
+                      <p className="text-xs text-gray-400 mb-4">Estoque: {product.stock}</p>
+
+                      {/* Botão */}
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleAddToCart(product);
+                        }}
+                        className="w-full bg-white text-black hover:bg-gray-200 font-semibold"
+                      >
+                        Adicionar ao Carrinho
+                      </Button>
                     </div>
                   </div>
                 ))}

@@ -50,6 +50,8 @@ export default function AdminDashboard() {
   const [categories, setCategories] = useState(["Eletrônicos", "Moda", "Casa", "Esportes"]);
   const [showProofModal, setShowProofModal] = useState(false);
   const [proofToView, setProofToView] = useState<string>("");
+  const [featuredProducts, setFeaturedProducts] = useState<number[]>([1, 2, 3, 4]);
+  const [showFeaturedModal, setShowFeaturedModal] = useState(false);
 
   useEffect(() => {
     // Check if admin is logged in
@@ -59,6 +61,12 @@ export default function AdminDashboard() {
       return;
     }
     setAdminUser(JSON.parse(adminSession));
+
+    // Load products from localStorage
+    const savedProducts = localStorage.getItem("products");
+    if (savedProducts) {
+      setProducts(JSON.parse(savedProducts));
+    }
 
     // Load orders from localStorage
     const lastOrder = localStorage.getItem("lastOrder");
@@ -195,11 +203,6 @@ export default function AdminDashboard() {
       return;
     }
 
-    if (newProduct.images.length === 0) {
-      alert("Por favor, adicione pelo menos uma imagem");
-      return;
-    }
-
     const product: Product = {
       id: Math.max(...products.map(p => p.id), 0) + 1,
       name: newProduct.name,
@@ -210,7 +213,9 @@ export default function AdminDashboard() {
       images: newProduct.images.length > 0 ? newProduct.images : ["https://via.placeholder.com/250x250?text=Sem+Imagem"],
     };
 
-    setProducts([...products, product]);
+    const updatedProducts = [...products, product];
+    setProducts(updatedProducts);
+    localStorage.setItem("products", JSON.stringify(updatedProducts));
     setNewProduct({ name: "", price: "", promotionalPrice: "", stock: "", category: "Eletrônicos", images: [] });
     setImagePreviews([]);
     setShowAddProductModal(false);
@@ -219,7 +224,10 @@ export default function AdminDashboard() {
 
   const handleDeleteProduct = (id: number) => {
     if (confirm("Tem certeza que deseja deletar este produto?")) {
-      setProducts(products.filter(p => p.id !== id));
+      const updatedProducts = products.filter(p => p.id !== id);
+      setProducts(updatedProducts);
+      localStorage.setItem("products", JSON.stringify(updatedProducts));
+
       alert("Produto deletado com sucesso!");
     }
   };
@@ -273,6 +281,7 @@ export default function AdminDashboard() {
             { id: "dashboard", label: "Dashboard" },
             { id: "orders", label: "Pedidos & Comprovantes" },
             { id: "products", label: "Produtos" },
+            { id: "featured", label: "Produtos em Destaque" },
             { id: "categories", label: "Categorias" },
           ].map((tab) => (
             <button
@@ -808,6 +817,61 @@ export default function AdminDashboard() {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Featured Products Tab */}
+        {activeTab === "featured" && (
+          <div>
+            <div className="mb-6">
+              <h2 className="text-2xl font-bold text-foreground mb-4">Gerenciar Produtos em Destaque</h2>
+              <p className="text-muted-foreground mb-4">Selecione até 4 produtos para aparecer em destaque na página inicial</p>
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                {products.map((product) => (
+                  <div
+                    key={product.id}
+                    onClick={() => {
+                      if (featuredProducts.includes(product.id)) {
+                        setFeaturedProducts(featuredProducts.filter(id => id !== product.id));
+                      } else if (featuredProducts.length < 4) {
+                        setFeaturedProducts([...featuredProducts, product.id]);
+                      } else {
+                        alert("Máximo de 4 produtos em destaque");
+                      }
+                    }}
+                    className={`p-4 border-2 rounded-lg cursor-pointer transition ${
+                      featuredProducts.includes(product.id)
+                        ? "border-accent bg-accent/10"
+                        : "border-border hover:border-accent/50"
+                    }`}
+                  >
+                    {product.images?.[0] && (
+                      <img src={product.images[0]} alt={product.name} className="w-full h-32 object-cover rounded mb-2" />
+                    )}
+                    <h3 className="font-semibold text-foreground text-sm mb-1">{product.name}</h3>
+                    <p className="text-xs text-muted-foreground">R$ {product.promotionalPrice.toFixed(2)}</p>
+                    <div className="mt-2 text-center">
+                      {featuredProducts.includes(product.id) ? (
+                        <span className="text-xs bg-accent text-accent-foreground px-2 py-1 rounded">Em Destaque</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">Clique para adicionar</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <Button
+                onClick={() => {
+                  localStorage.setItem("featuredProducts", JSON.stringify(featuredProducts));
+                  alert("Produtos em destaque atualizados com sucesso!");
+                }}
+                className="bg-accent text-accent-foreground hover:bg-accent/90 w-full"
+              >
+                Salvar Produtos em Destaque
+              </Button>
             </div>
           </div>
         )}

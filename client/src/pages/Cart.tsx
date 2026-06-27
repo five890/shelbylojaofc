@@ -1,7 +1,9 @@
-import { useState, useEffect } from "react";
+'use client';
+
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Trash2, Plus, Minus, ArrowLeft } from "lucide-react";
+import { useState, useEffect } from "react";
 
 interface CartItem {
   id: number;
@@ -14,20 +16,6 @@ interface CartItem {
 export default function Cart() {
   const [, setLocation] = useLocation();
   const [currentUser, setCurrentUser] = useState<any>(null);
-
-  useEffect(() => {
-    const user = localStorage.getItem('currentUser');
-    if (!user) {
-      setLocation('/login');
-      return;
-    }
-    setCurrentUser(JSON.parse(user));
-  }, [setLocation]);
-
-  if (!currentUser) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Redirecionando...</div>;
-  }
-
   const [cartItems, setCartItems] = useState<CartItem[]>([
     {
       id: 1,
@@ -60,6 +48,19 @@ export default function Cart() {
   });
 
   const [showForm, setShowForm] = useState(false);
+
+  useEffect(() => {
+    const user = localStorage.getItem('currentUser');
+    if (!user) {
+      setLocation('/');
+      return;
+    }
+    setCurrentUser(JSON.parse(user));
+  }, [setLocation]);
+
+  if (!currentUser) {
+    return <div className="min-h-screen bg-background flex items-center justify-center">Redirecionando...</div>;
+  }
 
   const updateQuantity = (id: number, quantity: number) => {
     if (quantity <= 0) {
@@ -98,299 +99,209 @@ export default function Cart() {
       total,
     }));
 
-    // Redirect to payment page
-    setLocation("/checkout/payment");
+    // Redirect to payment
+    setLocation('/checkout/payment');
   };
 
-  if (cartItems.length === 0 && !showForm) {
-    return (
-      <div className="min-h-screen bg-background text-foreground py-12">
-        <div className="container mx-auto px-4">
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      {/* Header */}
+      <div className="bg-card border-b border-border sticky top-0 z-40">
+        <div className="container mx-auto px-4 py-4 flex items-center gap-4">
           <button
-            onClick={() => setLocation("/")}
-            className="flex items-center gap-2 text-accent hover:text-accent/80 mb-8"
+            onClick={() => setLocation('/')}
+            className="text-foreground hover:text-muted-foreground transition"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Voltar para a loja
+            <ArrowLeft className="w-5 h-5" />
           </button>
+          <h1 className="text-2xl font-bold">Meu Carrinho</h1>
+        </div>
+      </div>
 
+      <div className="container mx-auto px-4 py-8">
+        {cartItems.length === 0 ? (
           <div className="text-center py-12">
-            <h1 className="text-3xl font-bold text-foreground mb-4">Seu carrinho está vazio</h1>
-            <p className="text-muted-foreground mb-8">Adicione produtos para começar suas compras</p>
+            <p className="text-muted-foreground mb-4">Seu carrinho está vazio</p>
             <Button
-              onClick={() => setLocation("/")}
+              onClick={() => setLocation('/products')}
               className="bg-accent text-accent-foreground hover:bg-accent/90"
             >
               Continuar Comprando
             </Button>
           </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-background text-foreground py-12">
-      <div className="container mx-auto px-4">
-        <button
-          onClick={() => setLocation("/")}
-          className="flex items-center gap-2 text-accent hover:text-accent/80 mb-8"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Voltar para a loja
-        </button>
-
-        <h1 className="text-3xl font-bold text-foreground mb-8">Carrinho de Compras</h1>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Cart Items */}
-          <div className="lg:col-span-2">
-            <div className="bg-card border border-border rounded-lg overflow-hidden">
-              {cartItems.map((item) => (
-                <div key={item.id} className="p-6 border-b border-border flex gap-4 hover:bg-muted/20 transition">
-                  <img
-                    src={item.image}
-                    alt={item.name}
-                    className="w-24 h-24 object-cover rounded-lg"
-                  />
-
-                  <div className="flex-1">
-                    <h3 className="font-semibold text-foreground mb-2">{item.name}</h3>
-                    <p className="text-lg font-bold text-accent mb-4">R$ {item.price.toFixed(2)}</p>
-
-                    <div className="flex items-center gap-4">
-                      <div className="flex items-center gap-2 bg-muted rounded-lg p-1">
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            {/* Cart Items */}
+            <div className="lg:col-span-2">
+              <div className="bg-card border border-border rounded-lg overflow-hidden">
+                {cartItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="border-b border-border p-6 flex gap-4 hover:bg-muted/20 transition last:border-b-0"
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="w-24 h-24 object-cover rounded-lg"
+                    />
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-foreground mb-2">{item.name}</h3>
+                      <p className="text-muted-foreground mb-4">R$ {item.price.toFixed(2)}</p>
+                      <div className="flex items-center gap-3">
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                          className="p-1 hover:bg-border rounded transition"
+                          className="p-1 bg-muted hover:bg-muted/80 rounded transition"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
-                        <span className="w-8 text-center font-medium">{item.quantity}</span>
+                        <span className="w-8 text-center font-semibold">{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                          className="p-1 hover:bg-border rounded transition"
+                          className="p-1 bg-muted hover:bg-muted/80 rounded transition"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
-
+                    </div>
+                    <div className="text-right">
+                      <p className="font-bold text-foreground mb-4">R$ {(item.price * item.quantity).toFixed(2)}</p>
                       <button
                         onClick={() => removeItem(item.id)}
-                        className="p-2 text-destructive hover:bg-destructive/10 rounded transition"
+                        className="p-2 bg-destructive/20 text-destructive hover:bg-destructive/30 rounded transition"
                       >
-                        <Trash2 className="w-5 h-5" />
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </div>
+                ))}
+              </div>
+            </div>
 
-                  <div className="text-right">
-                    <p className="text-sm text-muted-foreground mb-2">Subtotal</p>
-                    <p className="text-xl font-bold text-foreground">
-                      R$ {(item.price * item.quantity).toFixed(2)}
-                    </p>
+            {/* Summary & Form */}
+            <div>
+              {/* Summary */}
+              <div className="bg-card border border-border rounded-lg p-6 mb-6">
+                <h3 className="font-bold text-foreground mb-4">Resumo do Pedido</h3>
+                <div className="space-y-3 mb-4 pb-4 border-b border-border">
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Subtotal</span>
+                    <span className="text-foreground">R$ {subtotal.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-muted-foreground">Frete</span>
+                    <span className={shipping === 0 ? "text-green-400" : "text-foreground"}>
+                      {shipping === 0 ? "Grátis" : `R$ ${shipping.toFixed(2)}`}
+                    </span>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Order Summary */}
-          <div>
-            <div className="bg-card border border-border rounded-lg p-6 sticky top-20">
-              <h3 className="text-lg font-bold text-foreground mb-6">Resumo do Pedido</h3>
-
-              <div className="space-y-4 mb-6 pb-6 border-b border-border">
-                <div className="flex justify-between text-foreground">
-                  <span>Subtotal</span>
-                  <span>R$ {subtotal.toFixed(2)}</span>
+                <div className="flex justify-between font-bold text-lg mb-6">
+                  <span>Total</span>
+                  <span className="text-accent">R$ {total.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-foreground">
-                  <span>Frete</span>
-                  <span className={shipping === 0 ? "text-green-400" : ""}>
-                    {shipping === 0 ? "Grátis" : `R$ ${shipping.toFixed(2)}`}
-                  </span>
-                </div>
+                <Button
+                  onClick={() => setShowForm(!showForm)}
+                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                >
+                  {showForm ? "Ocultar Formulário" : "Prosseguir para Checkout"}
+                </Button>
               </div>
 
-              <div className="flex justify-between text-xl font-bold text-foreground mb-6">
-                <span>Total</span>
-                <span className="text-accent">R$ {total.toFixed(2)}</span>
-              </div>
-
-              {!showForm ? (
-                <Button
-                  onClick={() => setShowForm(true)}
-                  className="w-full bg-accent text-accent-foreground hover:bg-accent/90 py-3"
-                >
-                  Continuar para Entrega
-                </Button>
-              ) : (
-                <Button
-                  onClick={handleCheckout}
-                  className="w-full bg-green-600 text-white hover:bg-green-700 py-3"
-                >
-                  Ir para Pagamento
-                </Button>
+              {/* Checkout Form */}
+              {showForm && (
+                <div className="bg-card border border-border rounded-lg p-6">
+                  <h3 className="font-bold text-foreground mb-4">Endereço de Entrega</h3>
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-4">
+                      <input
+                        type="text"
+                        name="fullName"
+                        placeholder="Nome *"
+                        value={formData.fullName}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="email"
+                        placeholder="Email *"
+                        value={formData.email}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="phone"
+                        placeholder="Telefone"
+                        value={formData.phone}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="street"
+                        placeholder="Rua *"
+                        value={formData.street}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="number"
+                        placeholder="Número *"
+                        value={formData.number}
+                        onChange={handleFormChange}
+                        className="px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="complement"
+                        placeholder="Complemento"
+                        value={formData.complement}
+                        onChange={handleFormChange}
+                        className="px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="neighborhood"
+                        placeholder="Bairro"
+                        value={formData.neighborhood}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="city"
+                        placeholder="Cidade *"
+                        value={formData.city}
+                        onChange={handleFormChange}
+                        className="px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="state"
+                        placeholder="Estado *"
+                        value={formData.state}
+                        onChange={handleFormChange}
+                        className="px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                      <input
+                        type="text"
+                        name="zipCode"
+                        placeholder="CEP *"
+                        value={formData.zipCode}
+                        onChange={handleFormChange}
+                        className="col-span-2 px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
+                      />
+                    </div>
+                    <Button
+                      onClick={handleCheckout}
+                      className="w-full bg-accent text-accent-foreground hover:bg-accent/90"
+                    >
+                      Ir para Pagamento
+                    </Button>
+                  </div>
+                </div>
               )}
-            </div>
-          </div>
-        </div>
-
-        {/* Delivery Form */}
-        {showForm && (
-          <div className="mt-8 bg-card border border-border rounded-lg p-8">
-            <h2 className="text-2xl font-bold text-foreground mb-6">Dados de Entrega</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Personal Info */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Nome *</label>
-                <input
-                  type="text"
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleFormChange}
-                  placeholder="Digite seu nome"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Sobrenome *</label>
-                <input
-                  type="text"
-                  name="lastName"
-                  value={formData.lastName}
-                  onChange={handleFormChange}
-                  placeholder="Digite seu sobrenome"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Email *</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleFormChange}
-                  placeholder="seu@email.com"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Telefone *</label>
-                <input
-                  type="tel"
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleFormChange}
-                  placeholder="(11) 9999-9999"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              {/* Address Info */}
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">CEP *</label>
-                <input
-                  type="text"
-                  name="zipCode"
-                  value={formData.zipCode}
-                  onChange={handleFormChange}
-                  placeholder="00000-000"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Rua *</label>
-                <input
-                  type="text"
-                  name="street"
-                  value={formData.street}
-                  onChange={handleFormChange}
-                  placeholder="Rua Principal"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Número *</label>
-                <input
-                  type="text"
-                  name="number"
-                  value={formData.number}
-                  onChange={handleFormChange}
-                  placeholder="123"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Complemento</label>
-                <input
-                  type="text"
-                  name="complement"
-                  value={formData.complement}
-                  onChange={handleFormChange}
-                  placeholder="Apto 42, Bloco B"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Bairro *</label>
-                <input
-                  type="text"
-                  name="neighborhood"
-                  value={formData.neighborhood}
-                  onChange={handleFormChange}
-                  placeholder="Centro"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Cidade *</label>
-                <input
-                  type="text"
-                  name="city"
-                  value={formData.city}
-                  onChange={handleFormChange}
-                  placeholder="São Paulo"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Estado *</label>
-                <input
-                  type="text"
-                  name="state"
-                  value={formData.state}
-                  onChange={handleFormChange}
-                  placeholder="SP"
-                  className="w-full px-4 py-2 bg-input border border-border rounded-lg text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-accent"
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 flex gap-4">
-              <Button
-                onClick={() => setShowForm(false)}
-                className="flex-1 bg-muted text-foreground hover:bg-muted/80"
-              >
-                Voltar
-              </Button>
-              <Button
-                onClick={handleCheckout}
-                className="flex-1 bg-accent text-accent-foreground hover:bg-accent/90"
-              >
-                Ir para Pagamento
-              </Button>
             </div>
           </div>
         )}
